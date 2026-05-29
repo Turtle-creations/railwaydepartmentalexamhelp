@@ -4,10 +4,10 @@
 <section class="section quiz-play-section">
     <div class="container narrow quiz-play-shell">
         <div class="quiz-topline quiz-topline-play">
-            <div>
-                <span class="eyebrow">Playing {{ current_set.title if current_set else "Quiz" }}</span>
+            <div class="quiz-play-header-copy">
+                <span class="eyebrow quiz-play-set-name">Playing {{ current_set.title if current_set else "Quiz" }}</span>
                 <h1>Question {{ question.number }} of {{ question.total }}</h1>
-                <p>{{ quiz_session.correct_count }} correct | {{ quiz_session.wrong_count }} wrong | {{ quiz_session.skipped_count }} skipped | {{ "%.2f"|format((question.number - 1) / question.total * 100) }}% completed</p>
+                <p class="quiz-play-progress">{{ quiz_session.correct_count }} correct | {{ quiz_session.wrong_count }} wrong | {{ quiz_session.skipped_count }} skipped | {{ ((question.number - 1) / question.total * 100)|round|int }}% completed</p>
             </div>
             <div class="timer-card quiz-timer-card">
                 <p class="quiz-timer-primary">

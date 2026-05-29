@@ -34,7 +34,7 @@ class WebIdentityService:
         authenticated = self.get_authenticated_user()
         if authenticated:
             session[self.SESSION_KEY] = authenticated["user_id"]
-            session["web_user_name"] = authenticated.get("full_name") or "QuizPathshala User"
+            session["web_user_name"] = authenticated.get("full_name") or "Railway Exam User"
             return authenticated
 
         user_id = session.get(self.SESSION_KEY)
@@ -69,7 +69,7 @@ class WebIdentityService:
         normalized_role = str(user.get("user_role") or ("admin" if user.get("is_admin") else "user"))
         session[self.ROLE_KEY] = normalized_role
         session[self.SESSION_KEY] = int(user["user_id"])
-        session["web_user_name"] = user.get("full_name") or "QuizPathshala User"
+        session["web_user_name"] = user.get("full_name") or "Railway Exam User"
         if self._is_privileged_role(normalized_role) or user.get("is_admin"):
             session[self.ADMIN_KEY] = True
         else:
@@ -194,7 +194,7 @@ class WebIdentityService:
     def _build_user_snapshot(self, user: dict) -> dict:
         return {
             "user_id": int(user["user_id"]),
-            "full_name": user.get("full_name") or "QuizPathshala User",
+            "full_name": user.get("full_name") or "Railway Exam User",
             "username": user.get("username"),
             "email": user.get("email"),
             "phone_number": user.get("phone_number"),

@@ -108,14 +108,14 @@ def payment_page(order_id: str):
         "key": RAZORPAY_KEY_ID,
         "amount": order["amount"],
         "currency": order["currency"],
-        "name": "QuizPathshala Premium",
+        "name": "Railway Departmental Exam Help Premium",
         "description": plan["name"],
         "order_id": order_id,
         "notes": {
             "user_id": str(order["user_id"]),
             "plan_type": str(order["plan_type"]),
         },
-        "theme": {"color": "#c35b2f"},
+        "theme": {"color": "#B71C1C"},
     }
     return render_template(
         "payment_page.html",

@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <title>{{ page_title }} | QuizPathshala</title>
-    <meta name="description" content="QuizPathshala is an online quiz preparation platform with secure premium plans, Razorpay payments, and companion Telegram support.">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>{{ page_title }} | {{ site_name or "Railway Departmental Exam Help" }}</title>
+    <meta name="description" content="Railway Departmental Exam Help supports railway employees with structured quiz practice, progress tracking, premium preparation, and Telegram companion support.">
     {% if canonical_url %}
     <link rel="canonical" href="{{ canonical_url }}{{ request.path }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=8">
 </head>
 <body class="{{ body_class or '' }}">
     <header class="site-header{% if compact_quiz_nav %} site-header-quiz-sidebar navbar-collapsed{% endif %}" data-collapsible-navbar data-navbar-mode="{{ 'quiz-sidebar' if compact_quiz_nav else 'default' }}">
         <div class="container nav-shell" data-navbar-shell>
-            <a class="brand" href="/" aria-label="QuizPathshala home" data-navbar-logo>
-                <span class="brand-mark">Q</span>
-                <span class="brand-text">QuizPathshala</span>
+            <a class="brand" href="/" aria-label="Railway Departmental Exam Help home" data-navbar-logo>
+                <span class="brand-mark">RD</span>
+                <span class="brand-text">Railway Departmental Exam Help</span>
             </a>
             <div class="nav-group" data-navbar-panel>
                 {% if compact_quiz_nav %}
@@ -52,7 +52,7 @@
                     <a class="button button-secondary button-small" href="/login">Login</a>
                     <a class="button button-secondary button-small" href="/register">Register</a>
                     {% endif %}
-                    <a class="button button-primary button-small" href="/quiz">Start Quiz</a>
+                    <a class="button button-primary button-small" href="/quiz">Start Practicing</a>
                 </div>
                 {% endif %}
             </div>
@@ -78,17 +78,17 @@
     <footer class="site-footer">
         <div class="container footer-grid">
             <div>
-                <h3>QuizPathshala</h3>
-                <p>Online quiz preparation platform for revision, premium practice access, and secure website-first learning.</p>
+                <h3>Railway Departmental Exam Help</h3>
+                <p>Railway-focused quiz practice for departmental promotion exams, built with mobile-friendly learning and steady progress tracking.</p>
             </div>
             <div>
                 <h3>Support</h3>
-                <p><a href="{{ support_telegram }}" target="_blank" rel="noopener">Telegram: @QuizPathshala_bot</a></p>
-                <p><a href="{{ support_telegram }}" target="_blank" rel="noopener">Companion support channel</a></p>
+                <p><a href="{{ support_telegram }}" target="_blank" rel="noopener">Telegram Bot</a></p>
+                <p><a href="{{ support_telegram }}" target="_blank" rel="noopener">https://t.me/railwaydepartmentalexamhelp_bot</a></p>
             </div>
             <div>
                 <h3>Quick Access</h3>
-                <p><a href="/quiz">Try Quiz Demo</a></p>
+                <p><a href="/quiz">Start Practicing</a></p>
                 <p><a href="/premium">View Premium Plans</a></p>
             </div>
         </div>

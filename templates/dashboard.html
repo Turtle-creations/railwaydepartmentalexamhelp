@@ -5,7 +5,7 @@
     <div class="container narrow">
         <span class="eyebrow">Dashboard</span>
         <h1>Welcome back, {{ user.full_name }}</h1>
-        <p>Your web account now tracks quiz progress, premium status, and recent practice while Telegram stays available as your support and companion channel.</p>
+        <p>Your web account tracks quiz progress, premium status, and recent practice while Telegram remains available as your support companion.</p>
     </div>
 </section>
 
@@ -13,7 +13,7 @@
     <div class="container admin-grid">
         <article class="info-card">
             <h2>Profile</h2>
-            <p><strong>Name:</strong> {{ user.full_name or "QuizPathshala User" }}</p>
+            <p><strong>Name:</strong> {{ user.full_name or "Railway Exam User" }}</p>
             <p><strong>Email:</strong> {{ user.email or user.login_identifier or "Not set" }}</p>
             <p><strong>Phone:</strong> {{ user.phone_number or "Not set" }}</p>
             <p>
@@ -83,7 +83,7 @@
                 {% if telegram_bot_username %}
                     <strong>@{{ telegram_bot_username }}</strong>
                 {% else %}
-                    the QuizPathshala bot
+                    the Railway Departmental Exam Help bot
                 {% endif %}
                 with a one-time link token that expires in 10 minutes.
             </p>

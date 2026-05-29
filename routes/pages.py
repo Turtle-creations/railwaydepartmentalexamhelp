@@ -63,11 +63,11 @@ def contact():
 
     page = {
         "title": "Contact & Support",
-        "intro": "Need help with quiz access, premium status, or general support? Reach out directly and the QuizPathshala team can review your request.",
+        "intro": "Need help with quiz access, premium status, or general support? Reach out directly and the Railway Departmental Exam Help team can review your request.",
         "sections": [
-            "QuizPathshala website is the primary learning platform for quiz practice and premium access.",
+            "Railway Departmental Exam Help is the primary learning platform for quiz practice and premium access.",
             "Telegram is available as a companion channel for support and continuity.",
-            "Telegram: @QuizPathshala_bot",
+            "Telegram: @railwaydepartmentalexamhelp_bot",
             f"Telegram link: {SUPPORT_TELEGRAM}",
             f"Support hours: {SUPPORT_HOURS}",
         ],

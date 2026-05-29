@@ -1,1 +1,1 @@
-"""Flask route blueprints for the QuizPathshala website."""
+"""Flask route blueprints for the Railway Departmental Exam Help website."""

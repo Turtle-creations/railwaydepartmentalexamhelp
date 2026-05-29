@@ -1,44 +1,44 @@
 FEATURE_ITEMS = [
     {
-        "title": "Structured quiz practice",
-        "description": "Attempt focused quiz sessions with negative marking, instant scoring, and accuracy tracking built for serious exam preparation.",
+        "title": "Departmental exam practice",
+        "description": "Attempt focused railway departmental exam quizzes with timed practice, instant feedback, and exam-ready scoring.",
     },
     {
-        "title": "Premium-ready learning path",
-        "description": "Unlock longer access windows, premium-only quiz sets, and deeper preparation support through secure Razorpay checkout.",
+        "title": "Hindi + English support",
+        "description": "Practice mixed-language questions comfortably so you can prepare in the format most useful for your promotion exam.",
     },
     {
         "title": "Progress visibility",
-        "description": "Track attempts, correct answers, wrong answers, and score patterns so learners can revise with clarity.",
+        "description": "Track attempts, accuracy, and score trends to understand where your preparation is improving and where you need revision.",
     },
     {
-        "title": "Companion Telegram support",
-        "description": "Use the Telegram bot as a companion channel for reminders, quick support, and learning continuity beyond the website.",
+        "title": "Telegram bot support",
+        "description": "Use the Telegram bot as a companion channel for continuity, support, and practice access beyond the website.",
     },
 ]
 
 PLATFORM_PILLARS = [
     {
-        "title": "For learners",
-        "description": "QuizPathshala is designed for students preparing for competitive exams who want fast revision, confidence checks, and measurable improvement.",
+        "title": "Focused preparation",
+        "description": "Built for railway employees preparing for departmental promotion exams with structured, repeatable practice.",
     },
     {
-        "title": "For trust",
-        "description": "Premium payments happen securely through Razorpay, while access activation stays protected on the server through webhook verification.",
+        "title": "Reliable progress",
+        "description": "Track correctness, speed, and completed practice sessions so your preparation stays measurable and practical.",
     },
     {
-        "title": "For growth",
-        "description": "The website is built to scale into a broader product ecosystem, including future mobile and Android app experiences.",
+        "title": "Support that follows you",
+        "description": "Website practice and Telegram support work together so you can prepare across devices without losing continuity.",
     },
 ]
 
 ABOUT_PAGE = {
-    "title": "About QuizPathshala",
-    "intro": "QuizPathshala is an online quiz preparation platform built to make revision practical, measurable, and easy to access across web and Telegram.",
+    "title": "About Railway Departmental Exam Help",
+    "intro": "Railway Departmental Exam Help is built for railway employees preparing for departmental promotion exams. It provides structured quiz practice, instant feedback, progress tracking, and exam-focused preparation.",
     "sections": [
-        "Our mission is to help learners prepare with confidence through repeatable quiz practice, clear scoring, and a premium upgrade path for deeper study.",
-        "The website is the primary product experience, with quiz sessions, pricing, policy pages, and secure online payments designed to support real customers.",
-        "The Telegram bot remains an important companion channel for continuity, support, and user convenience, but the platform is intentionally built as a full business-ready website.",
+        "Our goal is to make departmental exam preparation simpler, more consistent, and more measurable for railway employees who are aiming to improve performance and earn promotion opportunities.",
+        "The website offers exam-focused quiz sessions, progress insight, timed practice, and a mobile-friendly learning flow designed to fit regular preparation habits.",
+        "Telegram remains available as a companion support channel so learners can stay connected to the platform even when they are away from the main website.",
     ],
 }
 
@@ -52,27 +52,27 @@ PREMIUM_BENEFITS = [
 LEGAL_PAGES = {
     "privacy": {
         "title": "Privacy Policy",
-        "intro": "QuizPathshala collects only the information needed to provide quiz access, premium support, and communication related to the platform.",
+        "intro": "Railway Departmental Exam Help collects only the information needed to provide quiz access, premium support, and communication related to the platform.",
         "sections": [
-            "We may collect your name, session profile details, Telegram username when shared, payment reference details, and support messages when you interact with QuizPathshala.",
+            "We may collect your name, session profile details, Telegram username when shared, payment reference details, and support messages when you interact with Railway Departmental Exam Help.",
             "We use this information to operate the platform, respond to support requests, manage premium access, and improve user experience.",
             "We do not sell your personal data. Information may be shared only with service providers required for hosting, analytics, or payment processing.",
-            "If you want your support conversation or account-related information reviewed or removed, contact QuizPathshala support using the contact page.",
+            "If you want your support conversation or account-related information reviewed or removed, contact Railway Departmental Exam Help support using the contact page.",
         ],
     },
     "terms": {
         "title": "Terms & Conditions",
-        "intro": "By using QuizPathshala, you agree to use the platform responsibly and only for lawful educational purposes.",
+        "intro": "By using Railway Departmental Exam Help, you agree to use the platform responsibly and only for lawful educational purposes.",
         "sections": [
-            "QuizPathshala provides quiz preparation content on an as-is basis and may improve, update, or remove features at any time.",
-            "Premium access is tied to the selected plan duration and begins according to the secure activation flow communicated by QuizPathshala.",
+            "Railway Departmental Exam Help provides quiz preparation content on an as-is basis and may improve, update, or remove features at any time.",
+            "Premium access is tied to the selected plan duration and begins according to the secure activation flow communicated by Railway Departmental Exam Help.",
             "Users must not misuse the platform, attempt unauthorized access, copy protected content for redistribution, or disrupt the service.",
-            "QuizPathshala may suspend or limit access where abuse, fraud, or policy violations are detected.",
+            "Railway Departmental Exam Help may suspend or limit access where abuse, fraud, or policy violations are detected.",
         ],
     },
     "refund-policy": {
         "title": "Refund Policy",
-        "intro": "QuizPathshala aims to keep premium purchases transparent, support-driven, and suitable for a trusted digital learning product.",
+        "intro": "Railway Departmental Exam Help aims to keep premium purchases transparent, support-driven, and suitable for a trusted digital learning product.",
         "sections": [
             "If a payment is deducted but premium access is not delivered within a reasonable support window, contact support with your payment reference.",
             "Verified duplicate charges or failed activations caused by payment issues may be reviewed for refund or manual correction.",

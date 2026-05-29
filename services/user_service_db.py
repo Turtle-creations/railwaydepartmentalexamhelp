@@ -820,7 +820,7 @@ class UserService:
             telegram_full_name = self._clean_full_name(user.get("full_name"))
         if not telegram_first_name and telegram_full_name:
             telegram_first_name = telegram_full_name.split(" ", 1)[0]
-        user["website_name"] = website_name or "QuizPathshala User"
+        user["website_name"] = website_name or "Railway Exam User"
         user["telegram_full_name"] = telegram_full_name or user["website_name"]
         user["telegram_first_name"] = telegram_first_name or user["telegram_full_name"].split(" ", 1)[0]
         user["telegram_username"] = telegram_username
@@ -836,7 +836,7 @@ class UserService:
         return user
 
     def website_display_name(self, user: dict) -> str:
-        return self._clean_full_name(user.get("website_name") or user.get("full_name")) or "QuizPathshala User"
+        return self._clean_full_name(user.get("website_name") or user.get("full_name")) or "Railway Exam User"
 
     def telegram_display_name(self, user: dict) -> str:
         return (

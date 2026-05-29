@@ -195,7 +195,10 @@ class AdminSetRenameAndQuizBonusTests(unittest.TestCase):
         with app.test_client() as client:
             self._login(client, user)
             first_page = client.get("/play")
-            self.assertIn("Current bonus +0 sec", first_page.get_data(as_text=True))
+            first_page_html = first_page.get_data(as_text=True)
+            self.assertNotIn("Base 20 sec", first_page_html)
+            self.assertNotIn("Current bonus +0 sec", first_page_html)
+            self.assertIn("Total 20 sec", first_page_html)
 
             result = self._answer_current_question_fast_and_correct(user_id)
             self.assertTrue(result["correct"])
@@ -214,6 +217,7 @@ class AdminSetRenameAndQuizBonusTests(unittest.TestCase):
 
         self.assertIn("Current bonus +5 sec", next_html)
         self.assertIn("Total 25 sec", next_html)
+        self.assertNotIn("Base 20 sec", next_html)
         next_question = web_quiz_service.get_current_question(user_id)
         self.assertEqual(next_question["allowed_seconds"], 25)
 

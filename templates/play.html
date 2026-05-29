@@ -10,9 +10,18 @@
                 <p>{{ quiz_session.correct_count }} correct | {{ quiz_session.wrong_count }} wrong | {{ quiz_session.skipped_count }} skipped | {{ "%.2f"|format((question.number - 1) / question.total * 100) }}% completed</p>
             </div>
             <div class="timer-card quiz-timer-card">
-                <span>Time left</span>
-                <strong id="timer-value">{{ question.remaining_seconds }}</strong>
-                <p class="helper-text quiz-play-helper">Base {{ question.time_limit }} sec | Current bonus +{{ question.current_bonus_seconds or quiz_session.bonus_seconds or 0 }} sec | Total {{ question.allowed_seconds or question.time_limit }} sec</p>
+                <p class="quiz-timer-primary">
+                    <span>Time left</span>
+                    <strong id="timer-value">{{ question.remaining_seconds }}</strong>
+                </p>
+                <p class="helper-text quiz-play-helper quiz-timer-summary">
+                    {% set current_bonus_seconds = question.current_bonus_seconds or quiz_session.bonus_seconds or 0 %}
+                    {% if current_bonus_seconds > 0 %}
+                    <span>Current bonus +{{ current_bonus_seconds }} sec</span>
+                    <span class="quiz-timer-divider" aria-hidden="true">|</span>
+                    {% endif %}
+                    <span>Total {{ question.allowed_seconds or question.time_limit }} sec</span>
+                </p>
             </div>
         </div>
 

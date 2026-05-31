@@ -98,6 +98,11 @@ def create_app() -> Flask:
             "is_authenticated": bool(current_user),
             "current_role": current_role,
             "admin_authenticated": admin_authenticated,
+            "can_access_admin_panel": web_identity_service.can_access_admin_panel(),
+            "can_manage_full_admin": web_identity_service.can_manage_full_admin(),
+            "can_manage_roles": web_identity_service.can_manage_roles(),
+            "can_view_payment_logs": web_identity_service.can_view_payment_logs(),
+            "can_access_bulk_upload": web_identity_service.can_access_bulk_upload(),
         }
 
     app.register_blueprint(auth_blueprint)

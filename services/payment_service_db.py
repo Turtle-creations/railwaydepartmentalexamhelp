@@ -17,6 +17,7 @@ from config import (
     RAZORPAY_WEBHOOK_SECRET,
 )
 from db.database import database
+from services.user_activity_log_service import user_activity_log_service
 from services.user_service_db import now_iso, parse_utc_datetime, user_service
 from utils.timezone_utils import format_user_datetime
 from utils.logging_utils import get_logger
@@ -1157,6 +1158,17 @@ class PaymentService:
                 order_id,
                 plan_type,
             )
+        user = user_service.get_user(order_data["user_id"])
+        user_activity_log_service.safe_record(
+            action="payment_success",
+            user_id=int(order_data["user_id"]),
+            username=(user or {}).get("username"),
+            email=(user or {}).get("email"),
+            phone_number=(user or {}).get("phone_number"),
+            ip_address="razorpay_webhook",
+            user_agent="Razorpay Webhook",
+            details=f"order_id={order_id}; payment_id={payment_id}; plan_type={plan_type}; status={payment_status}",
+        )
 
         return {
             "status": "processed",

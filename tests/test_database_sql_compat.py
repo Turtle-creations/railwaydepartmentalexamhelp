@@ -1,4 +1,15 @@
+import os
+import tempfile
 import unittest
+
+os.environ.setdefault("DB_PATH", os.path.join(tempfile.gettempdir(), "railwaydepartmentalexamhelp_test_activity.sqlite3"))
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("PAYMENT_MODE", "test")
+os.environ.setdefault("PUBLIC_BASE_URL", "https://example.test")
+os.environ.setdefault("RAZORPAY_KEY_ID", "rzp_test_key")
+os.environ.setdefault("RAZORPAY_KEY_SECRET", "rzp_test_secret")
+os.environ.setdefault("PAYMENT_WEBHOOK_SECRET", "whsec_test")
+os.environ.setdefault("BOT_USERNAME", "QuizPathshala_bot")
 
 from db.database import Database, PostgresCursorAdapter
 

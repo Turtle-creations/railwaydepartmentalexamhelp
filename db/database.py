@@ -23,6 +23,7 @@ class PostgresCursorAdapter:
         "premium_plans": "plan_id",
         "quiz_attempts": "attempt_id",
         "support_messages": "support_id",
+        "user_activity_logs": "log_id",
     }
 
     def __init__(self, cursor, sql: str):
@@ -174,6 +175,7 @@ class Database:
             self._ensure_column(conn, "users", "phone_number", "TEXT")
             self._ensure_column(conn, "users", "password_hash", "TEXT")
             self._ensure_column(conn, "users", "user_role", "TEXT NOT NULL DEFAULT 'user'")
+            self._ensure_column(conn, "users", "role", "TEXT NOT NULL DEFAULT 'user'")
             self._ensure_column(conn, "users", "website_name", "TEXT")
             self._ensure_column(conn, "users", "telegram_first_name", "TEXT")
             self._ensure_column(conn, "users", "telegram_username", "TEXT")
@@ -222,6 +224,8 @@ class Database:
             self._ensure_column(conn, "password_reset_requests", "reset_expires_at", "TEXT")
             self._ensure_column(conn, "password_reset_requests", "password_reset_at", "TEXT")
             self._ensure_column(conn, "telegram_account_links", "telegram_first_name", "TEXT")
+            self._sync_user_role_columns(conn)
+            self._ensure_user_activity_logs_table(conn)
 
             conn.execute(
                 """
@@ -554,6 +558,76 @@ class Database:
             f"WHEN POSITION(' ' IN {value_expression}) > 0 THEN substring({value_expression} FROM 1 FOR POSITION(' ' IN {value_expression}) - 1) "
             f"ELSE {value_expression} "
             "END"
+        )
+
+    def _sync_user_role_columns(self, conn):
+        self._ensure_column(conn, "users", "user_role", "TEXT NOT NULL DEFAULT 'user'")
+        self._ensure_column(conn, "users", "role", "TEXT NOT NULL DEFAULT 'user'")
+        conn.execute(
+            """
+            UPDATE users
+            SET role = COALESCE(
+                NULLIF(role, ''),
+                NULLIF(user_role, ''),
+                CASE WHEN COALESCE(is_admin, 0) = 1 THEN 'admin' ELSE 'user' END
+            )
+            WHERE COALESCE(NULLIF(role, ''), '') = ''
+            """
+        )
+        conn.execute(
+            """
+            UPDATE users
+            SET user_role = COALESCE(
+                NULLIF(user_role, ''),
+                NULLIF(role, ''),
+                CASE WHEN COALESCE(is_admin, 0) = 1 THEN 'admin' ELSE 'user' END
+            )
+            WHERE COALESCE(NULLIF(user_role, ''), '') = ''
+            """
+        )
+
+    def _ensure_user_activity_logs_table(self, conn):
+        if self.is_sqlite:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_activity_logs (
+                    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    action TEXT NOT NULL,
+                    username TEXT,
+                    email TEXT,
+                    phone_number TEXT,
+                    ip_address TEXT,
+                    user_agent TEXT,
+                    details TEXT,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                )
+                """
+            )
+        else:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_activity_logs (
+                    log_id SERIAL PRIMARY KEY,
+                    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    action TEXT NOT NULL,
+                    username TEXT,
+                    email TEXT,
+                    phone_number TEXT,
+                    ip_address TEXT,
+                    user_agent TEXT,
+                    details TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_user_activity_logs_user_created ON user_activity_logs(user_id, created_at DESC)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_user_activity_logs_action_created ON user_activity_logs(action, created_at DESC)"
         )
 
     def _initialize_postgres(self, conn):

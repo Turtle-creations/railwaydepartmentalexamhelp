@@ -72,8 +72,10 @@ def _set_pending_question_duplicate(payload: dict) -> None:
 def admin_required(view_func):
     @wraps(view_func)
     def wrapper(*args, **kwargs):
-        if not web_identity_service.is_admin_authenticated():
-            flash("Please log in as admin first.", "error")
+        if not web_identity_service.can_access_admin_panel():
+            flash("You do not have permission to access the admin panel.", "error")
+            if web_identity_service.is_authenticated():
+                return redirect(url_for("auth.dashboard"))
             return redirect(url_for("auth.login"))
         return view_func(*args, **kwargs)
 
@@ -82,6 +84,35 @@ def admin_required(view_func):
 
 def _is_super_admin(user: dict | None) -> bool:
     return bool(user and str(user.get("user_role") or "") == "super_admin")
+
+
+def _is_full_admin(user: dict | None) -> bool:
+    return bool(user and str(user.get("user_role") or user.get("role") or "") in web_identity_service.FULL_ADMIN_ROLES)
+
+
+def _admin_permissions() -> dict[str, bool]:
+    return {
+        "can_access_admin_panel": web_identity_service.can_access_admin_panel(),
+        "can_manage_full_admin": web_identity_service.can_manage_full_admin(),
+        "can_manage_roles": web_identity_service.can_manage_roles(),
+        "can_view_payment_logs": web_identity_service.can_view_payment_logs(),
+        "can_access_bulk_upload": web_identity_service.can_access_bulk_upload(),
+    }
+
+
+def _admin_forbidden_redirect(message: str):
+    flash(message, "error")
+    if web_identity_service.can_access_admin_panel():
+        return redirect(url_for("admin.admin_dashboard"))
+    if web_identity_service.is_authenticated():
+        return redirect(url_for("auth.dashboard"))
+    return redirect(url_for("auth.login"))
+
+
+def _enforce_full_admin_access():
+    if web_identity_service.can_manage_full_admin():
+        return None
+    return _admin_forbidden_redirect("This area is available to admin users only.")
 
 
 def _utc_now_iso() -> str:
@@ -453,7 +484,7 @@ def _apply_mojibake_repairs(conn, rows: list[dict]) -> tuple[int, int]:
 @admin_blueprint.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     current_user = web_identity_service.get_authenticated_user_snapshot()
-    if current_user and web_identity_service.is_admin_authenticated():
+    if current_user and web_identity_service.can_access_admin_panel():
         return redirect(url_for("admin.admin_dashboard"))
 
     web_identity_service.get_or_create_user()
@@ -574,11 +605,29 @@ def _coerce_positive_int(value, default: int = 1) -> int:
     return parsed if parsed > 0 else default
 
 
+def _assert_action_allowed(current_user: dict | None, action: str) -> None:
+    role = str((current_user or {}).get("user_role") or (current_user or {}).get("role") or "")
+    if role in web_identity_service.FULL_ADMIN_ROLES:
+        return
+    if role == "manager":
+        raise ValueError("Managers can view payment logs only.")
+    if role == "uploader":
+        if action == "bulk_import":
+            return
+        if action in {"confirm_similar_question", "cancel_similar_question"}:
+            pending = dict(session.get(_QUESTION_DUPLICATE_SESSION_KEY) or {})
+            if pending.get("mode") == "bulk":
+                return
+        raise ValueError("Uploaders can access only bulk question upload.")
+    raise ValueError("You do not have permission for that action.")
+
+
 def _handle_admin_post(current_user: dict | None, *, endpoint: str, redirect_values: dict[str, str | int]):
     action = (request.form.get("action") or "").strip()
     return_anchor = _sanitize_admin_anchor(request.form.get("return_anchor") or request.args.get("return_anchor"))
 
     try:
+        _assert_action_allowed(current_user, action)
         if action == "update_price":
             payment_service.update_premium_price(
                 request.form.get("plan_type", ""),
@@ -876,8 +925,8 @@ def _handle_admin_post(current_user: dict | None, *, endpoint: str, redirect_val
             web_admin_service.delete_exam(int(request.form.get("exam_id", "0")))
             flash("Exam deleted successfully.", "success")
         elif action == "change_role":
-            if not _is_super_admin(current_user):
-                raise ValueError("Only the super admin can change website roles.")
+            if not web_identity_service.can_manage_roles():
+                raise ValueError("Only admin users can change website roles.")
             updated_user, status = web_admin_service.change_user_role(
                 int(request.form.get("target_user_id", "0")),
                 request.form.get("target_role", ""),
@@ -947,6 +996,7 @@ def admin_dashboard():
         page_title="Admin Panel",
         support_telegram=SUPPORT_TELEGRAM,
         admin_authenticated=True,
+        admin_permissions=_admin_permissions(),
         current_user=current_user,
         current_admin_account=current_admin_account,
         current_admin_telegram_link=current_admin_telegram_link,
@@ -959,10 +1009,23 @@ def admin_dashboard():
     )
 
 
-@admin_blueprint.route("/admin/users/<int:user_id>", methods=["GET"])
+@admin_blueprint.route("/admin/users/<int:user_id>", methods=["GET", "POST"])
 @admin_required
 def admin_user_detail(user_id: int):
+    full_admin_redirect = _enforce_full_admin_access()
+    if full_admin_redirect is not None:
+        return full_admin_redirect
     current_user = web_identity_service.get_authenticated_user_snapshot()
+    if request.method == "POST":
+        updated_user, status = web_admin_service.change_user_role(
+            user_id,
+            request.form.get("target_role", ""),
+        )
+        if not updated_user and status == "not_found":
+            flash("User not found.", "error")
+            return redirect(url_for("admin.admin_dashboard", return_anchor="users-section"))
+        flash("User role updated successfully.", "success")
+        return redirect(url_for("admin.admin_user_detail", user_id=user_id))
     detail = web_admin_service.get_user_detail(user_id)
     if not detail:
         flash("User not found.", "error")
@@ -973,6 +1036,7 @@ def admin_user_detail(user_id: int):
         page_title="User Details",
         support_telegram=SUPPORT_TELEGRAM,
         admin_authenticated=True,
+        admin_permissions=_admin_permissions(),
         current_user=current_user,
         current_admin_telegram_link=telegram_link_service.get_website_link(int(current_user["user_id"])),
         telegram_bot_username=(BOT_USERNAME or "").lstrip("@"),
@@ -980,12 +1044,17 @@ def admin_user_detail(user_id: int):
         user_telegram_link=detail.get("telegram_link") or {},
         activity_summary=detail["activity_summary"],
         recent_attempts=detail["recent_attempts"],
+        recent_activity=detail.get("recent_activity") or [],
+        assignable_roles=["admin", "manager", "uploader", "user"],
     )
 
 
 @admin_blueprint.route("/admin/telegram-link", methods=["POST"])
 @admin_required
 def admin_telegram_link():
+    full_admin_redirect = _enforce_full_admin_access()
+    if full_admin_redirect is not None:
+        return full_admin_redirect
     current_user = web_identity_service.get_authenticated_user_snapshot()
     allow_relink = request.form.get("allow_relink", "").strip() == "1"
     result = telegram_link_service.create_link_request(int(current_user["user_id"]), allow_relink=allow_relink)
@@ -1003,6 +1072,9 @@ def admin_telegram_link():
 @admin_blueprint.route("/admin/exams", methods=["GET", "POST"])
 @admin_required
 def admin_exams():
+    full_admin_redirect = _enforce_full_admin_access()
+    if full_admin_redirect is not None:
+        return full_admin_redirect
     current_user = web_identity_service.get_authenticated_user_snapshot()
     if request.method == "POST":
         return _handle_admin_post(current_user, endpoint="admin.admin_exams", redirect_values={})
@@ -1012,6 +1084,7 @@ def admin_exams():
         page_title="Admin Exams",
         support_telegram=SUPPORT_TELEGRAM,
         admin_authenticated=True,
+        admin_permissions=_admin_permissions(),
         current_user=current_user,
         categories=web_admin_service.list_categories(),
         sub_exams=web_admin_service.list_sub_exams(),
@@ -1022,6 +1095,9 @@ def admin_exams():
 @admin_blueprint.route("/admin/exams/<int:exam_id>/sets", methods=["GET", "POST"])
 @admin_required
 def admin_exam_sets(exam_id: int):
+    full_admin_redirect = _enforce_full_admin_access()
+    if full_admin_redirect is not None:
+        return full_admin_redirect
     current_user = web_identity_service.get_authenticated_user_snapshot()
     page = _coerce_positive_int(request.args.get("page"), 1)
     if request.method == "POST":
@@ -1041,6 +1117,7 @@ def admin_exam_sets(exam_id: int):
         page_title=f"{exam['title']} Sets",
         support_telegram=SUPPORT_TELEGRAM,
         admin_authenticated=True,
+        admin_permissions=_admin_permissions(),
         current_user=current_user,
         exam=exam,
         sets=sets,
@@ -1051,6 +1128,9 @@ def admin_exam_sets(exam_id: int):
 @admin_blueprint.route("/admin/sets/<int:set_id>/questions", methods=["GET", "POST"])
 @admin_required
 def admin_set_questions(set_id: int):
+    full_admin_redirect = _enforce_full_admin_access()
+    if full_admin_redirect is not None:
+        return full_admin_redirect
     current_user = web_identity_service.get_authenticated_user_snapshot()
     set_overview = web_admin_service.get_set_overview(set_id)
     if not set_overview:
@@ -1068,6 +1148,7 @@ def admin_set_questions(set_id: int):
         page_title=f"{set_overview['title']} Questions",
         support_telegram=SUPPORT_TELEGRAM,
         admin_authenticated=True,
+        admin_permissions=_admin_permissions(),
         current_user=current_user,
         set_overview=set_overview,
         questions=web_admin_service.list_questions_for_set(set_id),

@@ -7,6 +7,10 @@ from services.user_service_db import user_service
 
 
 class WebIdentityService:
+    ADMIN_PANEL_ROLES = {"admin", "super_admin", "manager", "uploader"}
+    FULL_ADMIN_ROLES = {"admin", "super_admin"}
+    PAYMENT_LOG_ROLES = {"admin", "super_admin", "manager"}
+    BULK_UPLOAD_ROLES = {"admin", "super_admin", "uploader"}
     SESSION_KEY = "web_user_id"
     AUTH_USER_KEY = "auth_user_id"
     ROLE_KEY = "auth_role"
@@ -122,8 +126,26 @@ class WebIdentityService:
     def get_role(self) -> str:
         snapshot = self.get_authenticated_user_snapshot()
         if snapshot:
-            return str(snapshot.get("user_role") or ("admin" if snapshot.get("is_admin") else "user"))
+            return str(snapshot.get("user_role") or snapshot.get("role") or ("admin" if snapshot.get("is_admin") else "user"))
         return str(session.get(self.ROLE_KEY) or "")
+
+    def has_any_role(self, *roles: str) -> bool:
+        return self.get_role() in set(roles)
+
+    def can_access_admin_panel(self) -> bool:
+        return self.get_role() in self.ADMIN_PANEL_ROLES
+
+    def can_manage_full_admin(self) -> bool:
+        return self.get_role() in self.FULL_ADMIN_ROLES
+
+    def can_manage_roles(self) -> bool:
+        return self.can_manage_full_admin()
+
+    def can_view_payment_logs(self) -> bool:
+        return self.get_role() in self.PAYMENT_LOG_ROLES
+
+    def can_access_bulk_upload(self) -> bool:
+        return self.get_role() in self.BULK_UPLOAD_ROLES
 
     def mark_admin_authenticated(self) -> None:
         admin_user = user_service.find_by_login_identifier(ADMIN_LOGIN_IDENTIFIER)
@@ -192,6 +214,7 @@ class WebIdentityService:
             delattr(g, self._SNAPSHOT_CACHE_KEY)
 
     def _build_user_snapshot(self, user: dict) -> dict:
+        resolved_role = str(user.get("user_role") or user.get("role") or ("admin" if user.get("is_admin") else "user"))
         return {
             "user_id": int(user["user_id"]),
             "full_name": user.get("full_name") or "Railway Exam User",
@@ -199,7 +222,8 @@ class WebIdentityService:
             "email": user.get("email"),
             "phone_number": user.get("phone_number"),
             "timezone": user.get("timezone"),
-            "user_role": str(user.get("user_role") or ("admin" if user.get("is_admin") else "user")),
+            "user_role": resolved_role,
+            "role": resolved_role,
             "is_admin": 1 if user.get("is_admin") else 0,
             "is_premium": 1 if user.get("is_premium") else 0,
             "premium_expires_at": user.get("premium_expires_at"),
@@ -223,7 +247,7 @@ class WebIdentityService:
         return random.randint(7000000000, 7999999999)
 
     def _is_privileged_role(self, role: str | None) -> bool:
-        return str(role or "") in {"admin", "super_admin"}
+        return str(role or "") in self.FULL_ADMIN_ROLES
 
 
 web_identity_service = WebIdentityService()

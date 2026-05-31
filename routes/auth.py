@@ -5,6 +5,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from config import BOT_USERNAME, SUPER_ADMIN_EMAIL, SUPPORT_TELEGRAM
 from services.premium_service_db import premium_service
 from services.telegram_link_service import telegram_link_service
+from services.user_activity_log_service import user_activity_log_service
 from services.web_identity_service import web_identity_service
 from services.web_password_reset_service import web_password_reset_service
 from services.web_quiz_service import web_quiz_service
@@ -31,10 +32,14 @@ def login_required(view_func):
     return wrapper
 
 
-def _is_admin_role(user: dict | None) -> bool:
+def _has_admin_panel_role(user: dict | None) -> bool:
     if not user:
         return False
-    return str(user.get("user_role") or "") in {"admin", "super_admin"} or bool(user.get("is_admin"))
+    return str(user.get("user_role") or user.get("role") or "") in web_identity_service.ADMIN_PANEL_ROLES
+
+
+def _request_ip_address() -> str:
+    return request.headers.get("X-Forwarded-For", request.remote_addr) or ""
 
 
 def _clear_password_reset_session() -> None:
@@ -49,7 +54,7 @@ def _clear_password_reset_session() -> None:
 def register():
     existing_user = web_identity_service.get_authenticated_user()
     if existing_user:
-        if _is_admin_role(existing_user):
+        if _has_admin_panel_role(existing_user):
             return redirect(url_for("admin.admin_dashboard"))
         return redirect(url_for("auth.dashboard"))
 
@@ -96,7 +101,7 @@ def login():
     try:
         existing_user = web_identity_service.get_authenticated_user()
         if existing_user:
-            if _is_admin_role(existing_user):
+            if _has_admin_panel_role(existing_user):
                 return redirect(url_for("admin.admin_dashboard"))
             return redirect(url_for("auth.dashboard"))
 
@@ -109,9 +114,19 @@ def login():
                 return redirect(url_for("auth.login"))
 
             web_identity_service.set_authenticated_user(user)
+            user_activity_log_service.safe_record(
+                action="login",
+                user_id=int(user["user_id"]),
+                username=user.get("username"),
+                email=user.get("email"),
+                phone_number=user.get("phone_number"),
+                ip_address=_request_ip_address(),
+                user_agent=request.headers.get("User-Agent"),
+                details=f"login_identifier={login_identifier.strip()}",
+            )
             _clear_password_reset_session()
             flash("Login successful.", "success")
-            if _is_admin_role(user):
+            if _has_admin_panel_role(user):
                 return redirect(url_for("admin.admin_dashboard"))
             return redirect(url_for("auth.dashboard"))
 
@@ -127,7 +142,7 @@ def login():
             "Website login route failed | method=%s login_identifier=%s remote_addr=%s",
             request.method,
             (request.form.get("login_identifier", "") if request.method == "POST" else ""),
-            request.headers.get("X-Forwarded-For", request.remote_addr),
+            _request_ip_address(),
         )
         flash("Login is temporarily unavailable. Please try again shortly.", "error")
         return redirect(url_for("auth.login"))
@@ -139,13 +154,13 @@ def forgot_password():
         try:
             result = web_password_reset_service.request_reset(
                 request.form.get("email", ""),
-                requested_ip=request.headers.get("X-Forwarded-For", request.remote_addr),
+                requested_ip=_request_ip_address(),
             )
         except Exception:
             logger.exception(
                 "Forgot password route failed | email=%s remote_addr=%s",
                 request.form.get("email", ""),
-                request.headers.get("X-Forwarded-For", request.remote_addr),
+                _request_ip_address(),
             )
             flash("We could not start password reset right now. Please try again in a few minutes.", "error")
             return redirect(url_for("auth.forgot_password"))
@@ -264,7 +279,7 @@ def logout():
 @login_required
 def dashboard():
     user = web_identity_service.refresh_authenticated_user()
-    if _is_admin_role(user):
+    if _has_admin_panel_role(user):
         return redirect(url_for("admin.admin_dashboard"))
 
     performance = web_quiz_service.user_performance_snapshot(user["user_id"])
@@ -286,7 +301,7 @@ def dashboard():
 @login_required
 def dashboard_telegram_link():
     user = web_identity_service.refresh_authenticated_user()
-    if _is_admin_role(user):
+    if _has_admin_panel_role(user):
         return redirect(url_for("admin.admin_dashboard"))
 
     allow_relink = request.form.get("allow_relink", "").strip() == "1"

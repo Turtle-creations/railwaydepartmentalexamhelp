@@ -32,6 +32,11 @@
                     <a href="/quiz">Practice</a>
                     <a href="/dashboard">Performance</a>
                     <a href="/premium">Premium</a>
+                    {% if can_access_admin_panel %}
+                    <a href="{{ url_for('admin.admin_dashboard') }}">
+                        {% if can_view_payment_logs and not can_manage_full_admin %}Payment Logs{% elif can_access_bulk_upload and not can_manage_full_admin %}Bulk Upload{% else %}Admin Panel{% endif %}
+                    </a>
+                    {% endif %}
                     <a href="{{ support_telegram }}" target="_blank" rel="noopener">Telegram</a>
                     <a href="/dashboard">Settings</a>
                     <a href="/logout">Logout</a>
@@ -47,6 +52,11 @@
                 <div class="nav-actions">
                     {% if is_authenticated %}
                     <a class="button button-secondary button-small" href="/dashboard">Dashboard</a>
+                    {% if can_access_admin_panel %}
+                    <a class="button button-secondary button-small" href="{{ url_for('admin.admin_dashboard') }}">
+                        {% if can_view_payment_logs and not can_manage_full_admin %}Payments{% elif can_access_bulk_upload and not can_manage_full_admin %}Upload{% else %}Admin{% endif %}
+                    </a>
+                    {% endif %}
                     <a class="button button-secondary button-small" href="/logout">Logout</a>
                     {% else %}
                     <a class="button button-secondary button-small" href="/login">Login</a>

@@ -19,6 +19,9 @@ from utils.logging_utils import get_logger
 
 
 logger = get_logger(__name__)
+ADMIN_ROLES = {"admin", "super_admin"}
+BACKOFFICE_ROLES = ADMIN_ROLES | {"manager", "uploader"}
+ASSIGNABLE_WEB_ROLES = {"admin", "manager", "uploader", "user", "super_admin"}
 
 
 def now_iso() -> str:
@@ -79,6 +82,7 @@ class UserService:
                         telegram_full_name = COALESCE(NULLIF(?, ''), telegram_full_name),
                         is_admin = ?,
                         user_role = ?,
+                        role = ?,
                         updated_at = ?
                     WHERE user_id = ?
                     """,
@@ -91,6 +95,7 @@ class UserService:
                         cleaned_telegram_full_name,
                         computed_is_admin,
                         preserved_role,
+                        preserved_role,
                         timestamp,
                         user_id,
                     ),
@@ -100,8 +105,8 @@ class UserService:
                     """
                     INSERT INTO users (
                         user_id, username, full_name, website_name, telegram_first_name,
-                        telegram_username, telegram_full_name, is_admin, user_role, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        telegram_username, telegram_full_name, is_admin, user_role, role, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         user_id,
@@ -112,6 +117,7 @@ class UserService:
                         telegram_username,
                         cleaned_telegram_full_name,
                         computed_is_admin,
+                        preserved_role,
                         preserved_role,
                         timestamp,
                         timestamp,
@@ -230,9 +236,10 @@ class UserService:
                         website_name,
                         is_admin,
                         user_role,
+                        role,
                         created_at,
                         updated_at
-                    ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         normalized_email,
@@ -242,6 +249,7 @@ class UserService:
                         cleaned_name,
                         cleaned_name,
                         1 if role == "super_admin" else 0,
+                        role,
                         role,
                         timestamp,
                         timestamp,
@@ -263,9 +271,10 @@ class UserService:
                         website_name,
                         is_admin,
                         user_role,
+                        role,
                         created_at,
                         updated_at
-                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         generated_user_id,
@@ -276,6 +285,7 @@ class UserService:
                         cleaned_name,
                         cleaned_name,
                         1 if role == "super_admin" else 0,
+                        role,
                         role,
                         timestamp,
                         timestamp,
@@ -298,7 +308,7 @@ class UserService:
         normalized_identifier = self._normalize_login_identifier(login_identifier)
         normalized_email = self._normalize_email(login_identifier)
         normalized_phone = self._normalize_phone(phone_number)
-        normalized_role = role if role in {"admin", "super_admin"} else "user"
+        normalized_role = self._normalize_assignable_role(role)
         if not normalized_identifier or not password:
             return {}
 
@@ -313,7 +323,7 @@ class UserService:
                 conn.execute(
                     """
                     UPDATE users
-                    SET login_identifier = ?, email = ?, phone_number = ?, password_hash = ?, full_name = ?, website_name = ?, is_admin = ?, user_role = ?, updated_at = ?
+                    SET login_identifier = ?, email = ?, phone_number = ?, password_hash = ?, full_name = ?, website_name = ?, is_admin = ?, user_role = ?, role = ?, updated_at = ?
                     WHERE user_id = ?
                     """,
                     (
@@ -323,7 +333,8 @@ class UserService:
                         password_hash,
                         self._clean_full_name(full_name),
                         self._clean_full_name(full_name),
-                        1 if normalized_role in {"admin", "super_admin"} else 0,
+                        1 if normalized_role in ADMIN_ROLES else 0,
+                        normalized_role,
                         normalized_role,
                         timestamp,
                         resolved_user_id,
@@ -333,8 +344,8 @@ class UserService:
                 conn.execute(
                     """
                     INSERT INTO users (
-                        user_id, username, login_identifier, email, phone_number, password_hash, full_name, website_name, is_admin, user_role, created_at, updated_at
-                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        user_id, username, login_identifier, email, phone_number, password_hash, full_name, website_name, is_admin, user_role, role, created_at, updated_at
+                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         resolved_user_id,
@@ -344,7 +355,8 @@ class UserService:
                         password_hash,
                         self._clean_full_name(full_name),
                         self._clean_full_name(full_name),
-                        1 if normalized_role in {"admin", "super_admin"} else 0,
+                        1 if normalized_role in ADMIN_ROLES else 0,
+                        normalized_role,
                         normalized_role,
                         timestamp,
                         timestamp,
@@ -414,7 +426,8 @@ class UserService:
         if not row:
             return False
 
-        return bool(int(row["is_admin"] or 0)) or str(row["user_role"] or "") in {"admin", "super_admin"}
+        role_value = row["role"] if "role" in row.keys() else None
+        return bool(int(row["is_admin"] or 0)) or str(row["user_role"] or role_value or "") in ADMIN_ROLES
 
     def ensure_user(self, tg_user) -> dict:
         from services.telegram_link_service import telegram_link_service
@@ -466,6 +479,7 @@ class UserService:
         if user and self.is_admin(user_id) and user.get("user_role") != "super_admin":
             user["is_admin"] = 1
             user["user_role"] = "admin"
+            user["role"] = "admin"
         return self._normalize_premium_status(user) if user else {}
 
     def list_users(self) -> list[dict]:
@@ -558,6 +572,7 @@ class UserService:
                 ON CONFLICT(user_id) DO UPDATE SET
                     is_admin = 1,
                     user_role = 'admin',
+                    role = 'admin',
                     updated_at = datetime('now')
                 """,
                 (user_id, f"Admin {user_id}"),
@@ -582,12 +597,43 @@ class UserService:
             conn.execute(
                 """
                 UPDATE users
-                SET is_admin = 0, user_role = 'user', updated_at = ?
+                SET is_admin = 0, user_role = 'user', role = 'user', updated_at = ?
                 WHERE user_id = ?
                 """,
                 (now_iso(), user_id),
             )
         return self.get_user(user_id)
+
+    def update_user_role(self, user_id: int, role: str) -> tuple[dict | None, str]:
+        normalized_role = self._normalize_assignable_role(role)
+        if normalized_role == "super_admin":
+            raise ValueError("Super admin role cannot be assigned from the admin panel.")
+
+        existing = self.get_user(user_id)
+        if not existing:
+            return None, "not_found"
+        if existing.get("user_role") == "super_admin":
+            raise ValueError("Super admin role cannot be changed.")
+
+        with database.connection() as conn:
+            conn.execute(
+                """
+                UPDATE users
+                SET is_admin = ?,
+                    user_role = ?,
+                    role = ?,
+                    updated_at = ?
+                WHERE user_id = ?
+                """,
+                (
+                    1 if normalized_role in ADMIN_ROLES else 0,
+                    normalized_role,
+                    normalized_role,
+                    now_iso(),
+                    user_id,
+                ),
+            )
+        return self.get_user(user_id), "updated"
 
     def record_quiz_start(self, user_id: int):
         with database.connection() as conn:
@@ -668,11 +714,13 @@ class UserService:
                     """
                     INSERT INTO users (
                         user_id, username, full_name, is_admin, is_premium,
-                        premium_expires_at, daily_question_date, daily_question_count, pdf_generation_count,
+                        user_role, role, premium_expires_at, daily_question_date, daily_question_count, pdf_generation_count,
                         quiz_played, correct_answers, wrong_answers, score, created_at, updated_at
-                    ) VALUES (?, NULL, ?, ?, 0, NULL, NULL, 0, 0, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, NULL, ?, ?, 0, ?, ?, NULL, NULL, 0, 0, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(user_id) DO UPDATE SET
                         full_name = excluded.full_name,
+                        user_role = COALESCE(NULLIF(users.user_role, ''), excluded.user_role),
+                        role = COALESCE(NULLIF(users.role, ''), excluded.role),
                         quiz_played = excluded.quiz_played,
                         correct_answers = excluded.correct_answers,
                         wrong_answers = excluded.wrong_answers,
@@ -683,6 +731,8 @@ class UserService:
                         user["id"],
                         user.get("name", "Unknown"),
                         1 if self.is_supreme_admin(user["id"]) else 0,
+                        "super_admin" if self.is_supreme_admin(user["id"]) else ("admin" if self.is_admin(user["id"]) else "user"),
+                        "super_admin" if self.is_supreme_admin(user["id"]) else ("admin" if self.is_admin(user["id"]) else "user"),
                         user.get("quiz_played", 0),
                         user.get("correct", 0),
                         user.get("wrong", 0),
@@ -826,14 +876,19 @@ class UserService:
         user["telegram_username"] = telegram_username
         user["full_name"] = user["website_name"]
         user["username"] = user.get("username") or telegram_username
-        role = user.get("user_role") or ("admin" if user.get("is_admin") else "user")
+        role = user.get("user_role") or user.get("role") or ("admin" if user.get("is_admin") else "user")
         if role == "super_admin":
             user["is_admin"] = 1
         elif self.is_admin(user_id):
             user["is_admin"] = 1
             role = "admin"
         user["user_role"] = role
+        user["role"] = role
         return user
+
+    def _normalize_assignable_role(self, role: str | None) -> str:
+        normalized_role = str(role or "").strip().lower()
+        return normalized_role if normalized_role in ASSIGNABLE_WEB_ROLES else "user"
 
     def website_display_name(self, user: dict) -> str:
         return self._clean_full_name(user.get("website_name") or user.get("full_name")) or "Railway Exam User"

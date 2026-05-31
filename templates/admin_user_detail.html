@@ -21,6 +21,25 @@
     </div>
 </section>
 
+{% if admin_permissions.can_manage_roles and user_detail.user_role != 'super_admin' %}
+<section class="section">
+    <div class="container narrow">
+        <div class="form-card">
+            <h2>Change Role</h2>
+            <form method="post" accept-charset="UTF-8" data-disable-on-submit="true">
+                <label for="target_role">Website role</label>
+                <select id="target_role" name="target_role">
+                    {% for role_name in assignable_roles %}
+                    <option value="{{ role_name }}" {% if user_detail.user_role == role_name %}selected{% endif %}>{{ role_name|title }}</option>
+                    {% endfor %}
+                </select>
+                <button class="button button-primary" type="submit">Update Role</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endif %}
+
 <section class="section">
     <div class="container card-grid score-grid">
         <article class="info-card"><h3>Total attempts</h3><p class="stat">{{ activity_summary.total_attempts }}</p></article>
@@ -80,6 +99,28 @@
                     </tr>
                     {% else %}
                     <tr><td colspan="5">No quiz attempts recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="data-card">
+            <h2>Recent activity logs</h2>
+            <table>
+                <thead>
+                    <tr><th>When</th><th>Action</th><th>Identifier</th><th>IP</th><th>Details</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in recent_activity %}
+                    <tr>
+                        <td>{{ item.created_at|format_user_datetime(current_user) }}</td>
+                        <td>{{ item.action }}</td>
+                        <td>{{ item.email or item.phone_number or item.username or '-' }}</td>
+                        <td>{{ item.ip_address or '-' }}</td>
+                        <td>{{ item.details or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5">No activity logs recorded yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
